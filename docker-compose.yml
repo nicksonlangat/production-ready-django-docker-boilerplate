@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mysite_db_boilerplate
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    networks:
+      - mysite_network_boilerplate
+
+  redis:
+    image: redis:7-alpine
+    container_name: mysite_redis_boilerplate
+    networks:
+      - mysite_network_boilerplate
+
+  web:
+    build: .
+    container_name: mysite_web_boilerplate
+    # Django runserver auto-reloads by default when code changes in volumes
+    command: python src/manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/code
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - mysite_network_boilerplate
+
+  celery:
+    build: .
+    container_name: mysite_celery_boilerplate
+    working_dir: /code/src
+    # We use watchmedo (from watchdog) to auto-reload Celery on file changes
+    command: watchmedo auto-restart --directory=. --pattern="*.py" --recursive -- celery -A core worker -l info
+    volumes:
+      - .:/code
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - mysite_network_boilerplate
+
+networks:
+  mysite_network_boilerplate:
+    driver: bridge
+
+volumes:
+  postgres_data:

@@ -1,0 +1,34 @@
+# Pre-commit configuration that uses Docker for all hooks
+# This allows running pre-commit without installing Python/tools on host
+repos:
+  - repo: local
+    hooks:
+      - id: format-black
+        name: Format with Black
+        entry: docker exec -i mysite_web_boilerplate sh -c "cd src && black --check --diff -"
+        language: system
+        types: [python]
+        pass_filenames: false
+
+      - id: format-isort
+        name: Sort imports with isort
+        entry: docker exec -i mysite_web_boilerplate sh -c "cd src && isort --check-only --diff -"
+        language: system
+        types: [python]
+        pass_filenames: false
+
+      - id: lint-ruff
+        name: Lint with Ruff
+        entry: docker exec -i mysite_web_boilerplate sh -c "cd src && ruff check -"
+        language: system
+        types: [python]
+        pass_filenames: false
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
